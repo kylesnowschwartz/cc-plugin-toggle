@@ -14,7 +14,7 @@ export const register: Register = hook => {
 
   hook('session.start', async ($, e, next) => {
     const config = await currentConfig($)
-    for (const problem of config.problems) $.ui.log(`plugin-toggle: ${problem}`)
+    for (const problem of config.problems) $.ui.log(`${problem}`)
     await registerToggleCommands($, config.entries)
     scheduleRestore($)
     scheduleStartLines($)

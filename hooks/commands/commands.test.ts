@@ -55,6 +55,6 @@ describe('the listing', () => {
 })
 
 test('the reload line carries the tokens', async () => {
-  expect(reloadLine(figma, true, 'Reloaded: 27 plugins', 2500)).toBe('plugin-toggle: figma loaded (+2.5k tokens always on). Reloaded: 27 plugins')
-  expect(reloadLine(figma, false, 'Reloaded: 26 plugins', undefined)).toBe('plugin-toggle: figma parked. Reloaded: 26 plugins')
+  expect(reloadLine(figma, true, 'Reloaded: 27 plugins', 2500)).toBe('figma loaded (+2.5k tokens always on). Reloaded: 27 plugins')
+  expect(reloadLine(figma, false, 'Reloaded: 26 plugins', undefined)).toBe('figma parked. Reloaded: 26 plugins')
 })

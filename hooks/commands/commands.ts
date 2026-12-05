@@ -58,5 +58,5 @@ export const listing = (
 /** The dim line after a plugin reload: the engine's own summary and the tokens added or removed. */
 export const reloadLine = (entry: Entry, isOn: boolean, reloadText: string, tokens: number | undefined): string => {
   const change = tokens === undefined || tokens === 0 ? '' : ` (${isOn ? '+' : '-'}${formatTokens(tokens)} tokens always on)`
-  return `plugin-toggle: ${entry.label} ${isOn ? 'loaded' : 'parked'}${change}. ${reloadText}`.trim()
+  return `${entry.label} ${isOn ? 'loaded' : 'parked'}${change}. ${reloadText}`.trim()
 }

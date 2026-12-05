@@ -51,6 +51,6 @@ async function showStartLines($: EngineInterface): Promise<void> {
 /** Shows the two lines about two seconds after start, once plugins and servers have settled. */
 export function scheduleStartLines($: EngineInterface): void {
   $.clock.after(START_LINES_DELAY_MS, () =>
-    showStartLines($).catch(error => $.ui.log(`plugin-toggle: start lines failed: ${String(error)}`, { to: 'debug' })),
+    showStartLines($).catch(error => $.ui.log(`start lines failed: ${String(error)}`, { to: 'debug' })),
   )
 }

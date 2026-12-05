@@ -19,15 +19,15 @@ async function restore($: EngineInterface): Promise<void> {
       result => result.text ?? '',
       (error: unknown) => `the plugin reload failed: ${String(error)}`,
     )
-    $.ui.log(`plugin-toggle: switched back on ${missing.map(entry => entry.label).join(', ')}. ${reloaded}`.trim())
+    $.ui.log(`switched back on ${missing.map(entry => entry.label).join(', ')}. ${reloaded}`.trim())
   }
   for (const entry of serversToRestore(entries, switchedOn)) {
     const result = await $.mcp.connect(entry.id).catch(() => undefined)
-    if (result !== undefined && !result.isConnected) $.ui.log(`plugin-toggle: ${entry.label} did not connect: ${result.message}`)
+    if (result !== undefined && !result.isConnected) $.ui.log(`${entry.label} did not connect: ${result.message}`)
   }
 }
 
 /** Runs the restore shortly after a start or a resume, once the engine has loaded plugins. */
 export function scheduleRestore($: EngineInterface): void {
-  $.clock.after(RESTORE_DELAY_MS, () => restore($).catch(error => $.ui.log(`plugin-toggle: restore failed: ${String(error)}`, { to: 'debug' })))
+  $.clock.after(RESTORE_DELAY_MS, () => restore($).catch(error => $.ui.log(`restore failed: ${String(error)}`, { to: 'debug' })))
 }
