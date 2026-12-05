@@ -27,10 +27,9 @@ async function lastNote($: EngineInterface): Promise<string | undefined> {
     $.session.usage(),
   ])
   const tokens = usage.context.tokens
-  if (tokens !== undefined) {
-    await $.state.set({ plugin: 'plugin-toggle', key: 'contextTokens' }, tokens)
-    if (wasCompacted(typeof lastTokens === 'number' ? lastTokens : undefined, tokens)) return undefined
-  }
+  const last = typeof lastTokens === 'number' ? lastTokens : undefined
+  await $.state.set({ plugin: 'plugin-toggle', key: 'contextTokens' }, tokens ?? 0)
+  if (wasCompacted(last, tokens)) return undefined
   return typeof told === 'string' && told !== '' ? told : undefined
 }
 

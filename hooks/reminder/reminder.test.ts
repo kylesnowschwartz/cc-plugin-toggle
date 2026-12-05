@@ -51,5 +51,11 @@ describe('a compaction', () => {
 
   test('is not seen at the first prompt', async () => {
     expect(wasCompacted(undefined, 12_000)).toBe(false)
+    expect(wasCompacted(undefined, undefined)).toBe(false)
+  })
+
+  test('is seen when a compacted session has no size yet', async () => {
+    expect(wasCompacted(97_000, undefined)).toBe(true)
+    expect(wasCompacted(0, 78_000)).toBe(false)
   })
 })
