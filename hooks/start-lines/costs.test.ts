@@ -71,7 +71,7 @@ describe('startLines', () => {
       { label: 'claude.ai Jira', cost: undefined },
     ])
     expect(on).toBe('on:      b 2.1k · c 1.6k · d 1.1k · e 900 · f 800 · 2 more 440')
-    expect(parked).toBe('parked:  figma (2.5k) · claude.ai Pixel (on demand only) · claude.ai Jira     /toggle-<name> to switch on')
+    expect(parked).toBe('parked (tokens each adds when on):  figma 2.5k · claude.ai Pixel 0 · not measured yet: claude.ai Jira     /toggle-<name> to switch on')
   })
 
   test('says nothing is parked when the list is empty', async () => {

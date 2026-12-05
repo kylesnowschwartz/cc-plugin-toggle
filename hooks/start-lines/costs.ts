@@ -52,12 +52,9 @@ export const entryCost = (entry: Entry, costs: Costs): ItemCost => {
   return { alwaysOn: always.get(key) ?? 0, onDemand: onDemand.get(key) ?? 0 }
 }
 
-const parkedFigure = (cost: ItemCost | undefined): string =>
-  cost === undefined ? '' : cost.alwaysOn > 0 ? ` (${formatTokens(cost.alwaysOn)})` : ' (on demand only)'
-
 const SHOWN = 5
 
-/** The two start lines: loaded plugins by cost, then the parked items with their last measured cost. */
+/** The two start lines: loaded plugins by cost, then the parked items with the always-on tokens each added when it was last on. */
 export const startLines = (
   loaded: readonly { name: string; tokens: number }[],
   parked: readonly { label: string; cost: ItemCost | undefined }[],
@@ -67,9 +64,12 @@ export const startLines = (
   const rest = ranked.slice(SHOWN)
   if (rest.length > 0) shown.push(`${rest.length} more ${formatTokens(rest.reduce((sum, item) => sum + item.tokens, 0))}`)
   const onLine = `on:      ${shown.length > 0 ? shown.join(' · ') : 'no plugins'}`
+  const measured = parked.flatMap(item => (item.cost === undefined ? [] : [`${item.label} ${formatTokens(item.cost.alwaysOn)}`]))
+  const unmeasured = parked.filter(item => item.cost === undefined).map(item => item.label)
+  if (unmeasured.length > 0) measured.push(`not measured yet: ${unmeasured.join(', ')}`)
   const parkedLine =
     parked.length === 0
       ? 'parked:  nothing'
-      : `parked:  ${parked.map(item => `${item.label}${parkedFigure(item.cost)}`).join(' · ')}     /toggle-<name> to switch on`
+      : `parked (tokens each adds when on):  ${measured.join(' · ')}     /toggle-<name> to switch on`
   return [onLine, parkedLine]
 }
