@@ -5,6 +5,7 @@ import { currentConfig } from './config/current'
 import { installParking } from './parking/hooks'
 import { scheduleRestore } from './parking/restore'
 import { installReminder } from './reminder/hooks'
+import { scheduleStartLines } from './start-lines/hooks'
 
 export const register: Register = hook => {
   installParking(hook)
@@ -16,6 +17,7 @@ export const register: Register = hook => {
     for (const problem of config.problems) $.ui.log(`plugin-toggle: ${problem}`)
     await registerToggleCommands($, config.entries)
     scheduleRestore($)
+    scheduleStartLines($)
     return next(e)
   }).catch(($, e, next) => next(e))
 
