@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { ALL_ON_NOTE, parkedNote, reminderFor } from './reminder'
+import { ALL_ON_NOTE, isRealCompaction, parkedNote, reminderFor } from './reminder'
 
 const figma = { label: 'figma', command: 'toggle-figma', hint: 'Figma files, design to code' }
 const pixel = { label: 'claude.ai Pixel', command: 'toggle-pixel', hint: 'IT helpdesk requests' }
@@ -39,4 +39,10 @@ describe('reminderFor', () => {
   test('nothing parked and nothing sent before means no note', async () => {
     expect(reminderFor(typed('go'), [], undefined)).toBeUndefined()
   })
+})
+
+test('only a compaction that ran sends the list again', async () => {
+  expect(isRealCompaction('auto', {})).toBe(true)
+  expect(isRealCompaction('manual', { skip: 'blocked' })).toBe(false)
+  expect(isRealCompaction('precompute', {})).toBe(false)
 })
