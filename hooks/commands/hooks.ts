@@ -62,6 +62,6 @@ export function installCommands(hook: On): void {
     }
     return { text: change.text }
   }).catch(($, e, next) =>
-    next.called || !e.command.startsWith('toggle') ? next(e) : { text: `The toggle command failed: ${String(next.error)}` },
+    next.called || !e.command.startsWith('toggle') ? next(e) : { text: `The toggle command failed: ${next.error.message ?? next.error.kind}` },
   )
 }
