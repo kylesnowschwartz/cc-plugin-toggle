@@ -40,17 +40,26 @@ export type Seen = { loadedPlugins: readonly string[]; connectedServers: readonl
 /**
  * An entry's state, from the switched-on list and what the session holds:
  * `on`, `parked`, `pending` (switched on, not loaded or connected yet), or
- * `lingering` (a server that is connected but not switched on; it goes at the end of the session).
+ * `lingering` (a server that is connected but not switched on; it goes at the end of the session),
+ * or `unparkable` (a plugin that is loaded but not switched on: the plugin reload did not unload it).
  */
-export type ItemState = 'on' | 'parked' | 'pending' | 'lingering'
+export type ItemState = 'on' | 'parked' | 'pending' | 'lingering' | 'unparkable'
 
 export const itemState = (entry: Entry, switchedOn: readonly string[], seen: Seen): ItemState => {
   const isOn = switchedOn.includes(entry.id)
   const isPresent = entry.kind === 'plugin' ? seen.loadedPlugins.includes(entry.label) : seen.connectedServers.includes(entry.id)
   if (isOn) return isPresent ? 'on' : 'pending'
   if (!isPresent) return 'parked'
-  return entry.kind === 'server' ? 'lingering' : 'on'
+  return entry.kind === 'server' ? 'lingering' : 'unparkable'
 }
+
+/** Listed plugins that are loaded though not switched on. */
+export const unparkable = (entries: readonly Entry[], switchedOn: readonly string[], seen: Seen): Entry[] =>
+  entries.filter(entry => entry.kind === 'plugin' && itemState(entry, switchedOn, seen) === 'unparkable')
+
+/** The dim line for a plugin that a reload did not unload. */
+export const unparkableLine = (entry: Entry): string =>
+  `${entry.label} is still loaded: it loaded before ${MOD} could park it, so it cannot be parked in this session.`
 
 /** What to do so the session matches the switched-on list. */
 export type Reconcile = {

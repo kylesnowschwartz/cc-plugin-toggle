@@ -2,6 +2,7 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { Entry } from '../config/config'
 import { currentConfig } from '../config/current'
+import { unparkableLine } from '../parking/parking'
 import { readSeen, readSwitchedOn, writeSwitchedOn } from '../parking/state'
 import { measure, storedCost } from '../start-lines/hooks'
 import type { ItemCost } from '../start-lines/tokens'
@@ -19,6 +20,10 @@ async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean, 
     return
   }
   if (isOn) await measure($, (await currentConfig($)).entries).catch(() => undefined)
+  else if ((await readSeen($)).loadedPlugins.includes(entry.label)) {
+    $.ui.log(unparkableLine(entry))
+    return
+  }
   $.ui.log(reloadLine(entry, isOn, outcome.text, (await storedCost($, entry.id))?.alwaysOn))
 }
 

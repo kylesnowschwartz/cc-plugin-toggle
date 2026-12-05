@@ -33,6 +33,7 @@ const STATE_TEXT: Record<ItemState, string> = {
   parked: 'parked',
   pending: 'switched on, not loaded yet',
   lingering: 'on until this session ends',
+  unparkable: 'loaded; it cannot be parked in this session',
 }
 
 /** The `/toggle` listing: one line per entry with its state and last known always-on cost. */

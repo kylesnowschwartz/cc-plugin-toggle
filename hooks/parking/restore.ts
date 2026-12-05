@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code'
 
 import { reloadOutcome } from '../commands/commands'
 import { currentConfig } from '../config/current'
-import { reconcile } from './parking'
+import { reconcile, unparkable, unparkableLine } from './parking'
 import { readSeen, readSwitchedOn } from './state'
 
 export const RESTORE_DELAY_MS = 1500
@@ -22,11 +22,14 @@ export async function restore($: EngineInterface): Promise<void> {
       ok: false as const,
       reason: error instanceof Error ? error.message : String(error),
     }))
+    const stuck = outcome.ok ? unparkable(entries, switchedOn, await readSeen($)) : []
     const changed = [
       ...plan.toLoad.map(entry => `${entry.label} switched back on`),
-      ...plan.toPark.map(entry => `${entry.label} parked`),
+      ...plan.toPark.filter(entry => !stuck.includes(entry)).map(entry => `${entry.label} parked`),
     ].join(', ')
-    $.ui.log(outcome.ok ? `${changed}. ${outcome.text}`.trim() : `The plugin reload failed (${changed} did not happen): ${outcome.reason}`)
+    if (!outcome.ok) $.ui.log(`The plugin reload failed (${changed} did not happen): ${outcome.reason}`)
+    else if (changed !== '') $.ui.log(`${changed}. ${outcome.text}`.trim())
+    for (const entry of stuck) $.ui.log(unparkableLine(entry))
   }
   for (const entry of plan.toConnect) {
     const result = await $.mcp.connect(entry.id).catch(() => undefined)

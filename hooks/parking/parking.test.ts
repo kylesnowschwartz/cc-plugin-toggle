@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { parseConfig } from '../config/config'
-import { decidePlugin, decideServer, itemState, reconcile, switchOff, switchOn } from './parking'
+import { decidePlugin, decideServer, itemState, reconcile, switchOff, switchOn, unparkable } from './parking'
 
 const { entries } = parseConfig(
   JSON.stringify({ parked: [{ plugin: 'figma@official' }, { plugin: 'miro' }, { server: 'claude.ai Pixel' }] }),
@@ -85,5 +85,11 @@ describe('the state shown', () => {
     expect(itemState(pixel, [], { ...none, connectedServers: ['claude.ai Pixel'] })).toBe('lingering')
     expect(itemState(pixel, [], none)).toBe('parked')
     expect(itemState(pixel, ['claude.ai Pixel'], { ...none, connectedServers: ['claude.ai Pixel'] })).toBe('on')
+  })
+
+  test('a listed plugin still loaded though not switched on cannot be parked in this session', async () => {
+    const seen = { loadedPlugins: ['figma', 'miro'], connectedServers: [] }
+    expect(itemState(figmaEntry, [], seen)).toBe('unparkable')
+    expect(unparkable(entries, ['miro'], seen).map(e => e.id)).toEqual(['figma@official'])
   })
 })
