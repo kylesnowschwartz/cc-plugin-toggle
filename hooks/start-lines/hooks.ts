@@ -6,7 +6,7 @@ import { currentConfig } from '../config/current'
 import { restore, RESTORE_DELAY_MS } from '../parking/restore'
 import { readLingering, readSwitchedOn } from '../parking/state'
 import { attribute, type Costs, entryCost, startLines } from './costs'
-import { costKey } from './tokens'
+import { costKey, type ItemCost, readItemCost } from './tokens'
 
 export type Measured = { costs: Costs; loadedPlugins: string[] }
 
@@ -20,19 +20,18 @@ export async function measure($: EngineInterface, entries: readonly Entry[]): Pr
   const loadedPlugins = (plugins.value ?? []).filter(plugin => plugin.state === 'enabled').map(plugin => plugin.name)
   const connected = (servers.value ?? []).filter(server => server.state === 'connected').map(server => server.name)
   const breakdown = usage.context.breakdown
-  const costs = breakdown ? attribute(breakdown, loadedPlugins) : { plugins: new Map<string, number>(), servers: new Map<string, number>() }
+  const costs = breakdown ? attribute(breakdown, loadedPlugins) : { plugins: new Map(), servers: new Map(), onDemandPlugins: new Map(), onDemandServers: new Map() }
   for (const entry of entries) {
     const isLoaded = entry.kind === 'plugin' ? loadedPlugins.includes(entry.label) : connected.includes(entry.id)
     if (!isLoaded || !breakdown) continue
-    await $.store.set(costKey(entry.id), entryCost(entry, costs) ?? 0)
+    await $.store.set(costKey(entry.id), entryCost(entry, costs))
   }
   return { costs, loadedPlugins }
 }
 
 /** The stored always-on cost of an entry, from the last time its item was loaded. */
-export async function storedCost($: EngineInterface, id: string): Promise<number | undefined> {
-  const value = await $.store.get(costKey(id))
-  return typeof value === 'number' ? value : undefined
+export async function storedCost($: EngineInterface, id: string): Promise<ItemCost | undefined> {
+  return readItemCost(await $.store.get(costKey(id)))
 }
 
 async function showStartLines($: EngineInterface): Promise<void> {
@@ -41,9 +40,9 @@ async function showStartLines($: EngineInterface): Promise<void> {
   if (!startLine) return
   const switchedOn = await readSwitchedOn($)
   const lingering = await readLingering($)
-  const parked: { label: string; tokens: number | undefined }[] = []
+  const parked: { label: string; cost: ItemCost | undefined }[] = []
   for (const entry of entries)
-    if (entryState(entry, switchedOn, lingering) === 'parked') parked.push({ label: entry.label, tokens: await storedCost($, entry.id) })
+    if (entryState(entry, switchedOn, lingering) === 'parked') parked.push({ label: entry.label, cost: await storedCost($, entry.id) })
   const loaded = loadedPlugins.map(name => ({ name, tokens: costs.plugins.get(name) ?? 0 }))
   for (const line of startLines(loaded, parked)) $.ui.log(line)
 }

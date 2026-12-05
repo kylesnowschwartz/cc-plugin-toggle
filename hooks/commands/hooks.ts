@@ -4,6 +4,7 @@ import type { Entry } from '../config/config'
 import { currentConfig } from '../config/current'
 import { readLingering, readSwitchedOn, writeLingering, writeSwitchedOn } from '../parking/state'
 import { measure, storedCost } from '../start-lines/hooks'
+import type { ItemCost } from '../start-lines/tokens'
 import { connectedText, listing, reloadFailedLine, reloadLine, reloadOutcome, toggle } from './commands'
 
 /** Runs `/reload-plugins`, then reports it; when the reload fails the lists go back as they were. */
@@ -19,7 +20,7 @@ async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean, 
     return
   }
   if (isOn) await measure($, (await currentConfig($)).entries).catch(() => undefined)
-  $.ui.log(reloadLine(entry, isOn, outcome.text, await storedCost($, entry.id)))
+  $.ui.log(reloadLine(entry, isOn, outcome.text, (await storedCost($, entry.id))?.alwaysOn))
 }
 
 /** Reloads from a timer, since a command hook cannot run a command itself. */
@@ -48,7 +49,7 @@ export function installCommands(hook: On): void {
   hook('command.run', async ($, e, next) => {
     const { entries } = await currentConfig($)
     if (e.command === 'toggle') {
-      const costs = new Map<string, number>()
+      const costs = new Map<string, ItemCost>()
       for (const entry of entries) {
         const cost = await storedCost($, entry.id)
         if (cost !== undefined) costs.set(entry.id, cost)

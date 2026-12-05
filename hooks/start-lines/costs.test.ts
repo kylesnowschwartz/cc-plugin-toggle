@@ -37,7 +37,11 @@ describe('cost attribution', () => {
     expect(toolServerName('plugin:figma:figma')).toBe('plugin_figma_figma')
     const { entries } = parseConfig(JSON.stringify({ parked: [{ server: 'claude.ai Pixel' }, { plugin: 'figma@official' }, { server: 'plugin:figma:figma', command: 'toggle-ff' }] }))
     const costs = attribute(breakdown, ['figma'])
-    expect(entries.map(entry => entryCost(entry, costs))).toEqual([400, 2400, 1200])
+    expect(entries.map(entry => entryCost(entry, costs))).toEqual([
+      { alwaysOn: 400, onDemand: 0 },
+      { alwaysOn: 2400, onDemand: 5000 },
+      { alwaysOn: 1200, onDemand: 5000 },
+    ])
   })
 })
 
@@ -62,11 +66,12 @@ describe('startLines', () => {
       { name: 'g', tokens: 340 },
     ]
     const [on, parked] = startLines(loaded, [
-      { label: 'figma', tokens: 2500 },
-      { label: 'claude.ai Jira', tokens: undefined },
+      { label: 'figma', cost: { alwaysOn: 2500, onDemand: 0 } },
+      { label: 'claude.ai Pixel', cost: { alwaysOn: 0, onDemand: 834 } },
+      { label: 'claude.ai Jira', cost: undefined },
     ])
     expect(on).toBe('on:      b 2.1k · c 1.6k · d 1.1k · e 900 · f 800 · 2 more 440')
-    expect(parked).toBe('parked:  figma (2.5k) · claude.ai Jira     /toggle-<name> to switch on')
+    expect(parked).toBe('parked:  figma (2.5k) · claude.ai Pixel (on demand only) · claude.ai Jira     /toggle-<name> to switch on')
   })
 
   test('says nothing is parked when the list is empty', async () => {

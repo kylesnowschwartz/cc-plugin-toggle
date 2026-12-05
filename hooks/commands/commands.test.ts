@@ -43,8 +43,8 @@ describe('a server toggle', () => {
 
 describe('the listing', () => {
   test('shows each entry with its state and cost', async () => {
-    expect(listing(entries, ['figma@official'], [], new Map([['figma@official', 2468]]))).toBe(
-      '/toggle-figma  figma: on, 2.5k tokens\n/toggle-pixel  claude.ai Pixel: parked, not measured yet',
+    expect(listing(entries, ['figma@official'], [], new Map([['figma@official', { alwaysOn: 2468, onDemand: 0 }], ['claude.ai Pixel', { alwaysOn: 0, onDemand: 834 }]]))).toBe(
+      '/toggle-figma  figma: on, 2.5k tokens always on\n/toggle-pixel  claude.ai Pixel: parked, 0 always on, 834 on demand',
     )
     expect(listing(entries, [], ['claude.ai Pixel'], new Map())).toContain('claude.ai Pixel: on until this session ends')
   })

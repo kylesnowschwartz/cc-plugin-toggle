@@ -1,6 +1,6 @@
 import type { Entry } from '../config/config'
 import { switchOff, switchOn } from '../parking/parking'
-import { formatTokens } from '../start-lines/tokens'
+import { costText, formatTokens, type ItemCost } from '../start-lines/tokens'
 
 /** What a toggle command does to the lists, and the line it prints. */
 export type Toggle = {
@@ -43,13 +43,12 @@ export const listing = (
   entries: readonly Entry[],
   switchedOn: readonly string[],
   lingering: readonly string[],
-  costs: ReadonlyMap<string, number>,
+  costs: ReadonlyMap<string, ItemCost>,
 ): string => {
   if (entries.length === 0) return 'Nothing is parked. List plugins and servers in ~/.config/cc-plugin-toggle/config.json.'
   return entries
     .map(entry => {
-      const cost = costs.get(entry.id)
-      const figure = cost === undefined ? 'not measured yet' : `${formatTokens(cost)} tokens`
+      const figure = costText(costs.get(entry.id))
       return `/${entry.command}  ${entry.label}: ${STATE_TEXT[entryState(entry, switchedOn, lingering)]}, ${figure}`
     })
     .join('\n')

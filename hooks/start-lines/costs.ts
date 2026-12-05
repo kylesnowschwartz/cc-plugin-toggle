@@ -1,5 +1,5 @@
 import type { Entry } from '../config/config'
-import { formatTokens } from './tokens'
+import { formatTokens, type ItemCost } from './tokens'
 
 /** The parts of the context breakdown that make an item's always-on cost. */
 export type Breakdown = {
@@ -16,6 +16,9 @@ export type Costs = {
   plugins: Map<string, number>
   /** Always-on tokens of each server's loaded tool schemas, by the tool-name spelling. */
   servers: Map<string, number>
+  /** Tokens of tool schemas loaded only when used, by plugin and by server. */
+  onDemandPlugins: Map<string, number>
+  onDemandServers: Map<string, number>
 }
 
 const add = (map: Map<string, number>, key: string, tokens: number): void => {
@@ -26,6 +29,8 @@ const add = (map: Map<string, number>, key: string, tokens: number): void => {
 export const attribute = (breakdown: Breakdown, pluginNames: readonly string[]): Costs => {
   const plugins = new Map<string, number>()
   const servers = new Map<string, number>()
+  const onDemandPlugins = new Map<string, number>()
+  const onDemandServers = new Map<string, number>()
   for (const skill of breakdown.skills?.skillFrontmatter ?? []) if (skill.pluginName) add(plugins, skill.pluginName, skill.tokens)
   for (const agent of breakdown.agents) {
     const owner = agent.agentType.split(':')[0]
@@ -33,24 +38,29 @@ export const attribute = (breakdown: Breakdown, pluginNames: readonly string[]):
   }
   const byPrefix = [...pluginNames].sort((a, b) => b.length - a.length).map(name => [name, `plugin_${toolServerName(name)}_`] as const)
   for (const tool of breakdown.mcpTools) {
-    if (!tool.isLoaded) continue
-    add(servers, tool.serverName, tool.tokens)
     const owner = byPrefix.find(([, prefix]) => tool.serverName.startsWith(prefix))
-    if (owner) add(plugins, owner[0], tool.tokens)
+    add(tool.isLoaded ? servers : onDemandServers, tool.serverName, tool.tokens)
+    if (owner) add(tool.isLoaded ? plugins : onDemandPlugins, owner[0], tool.tokens)
   }
-  return { plugins, servers }
+  return { plugins, servers, onDemandPlugins, onDemandServers }
 }
 
-/** An entry's always-on cost, or undefined when the breakdown does not show it. */
-export const entryCost = (entry: Entry, costs: Costs): number | undefined =>
-  entry.kind === 'plugin' ? costs.plugins.get(entry.label) : costs.servers.get(toolServerName(entry.id))
+/** An entry's cost as the breakdown shows it; zero for what it does not list. */
+export const entryCost = (entry: Entry, costs: Costs): ItemCost => {
+  const key = entry.kind === 'plugin' ? entry.label : toolServerName(entry.id)
+  const [always, onDemand] = entry.kind === 'plugin' ? [costs.plugins, costs.onDemandPlugins] : [costs.servers, costs.onDemandServers]
+  return { alwaysOn: always.get(key) ?? 0, onDemand: onDemand.get(key) ?? 0 }
+}
+
+const parkedFigure = (cost: ItemCost | undefined): string =>
+  cost === undefined ? '' : cost.alwaysOn > 0 ? ` (${formatTokens(cost.alwaysOn)})` : ' (on demand only)'
 
 const SHOWN = 5
 
 /** The two start lines: loaded plugins by cost, then the parked items with their last measured cost. */
 export const startLines = (
   loaded: readonly { name: string; tokens: number }[],
-  parked: readonly { label: string; tokens: number | undefined }[],
+  parked: readonly { label: string; cost: ItemCost | undefined }[],
 ): [string, string] => {
   const ranked = [...loaded].sort((a, b) => b.tokens - a.tokens)
   const shown = ranked.slice(0, SHOWN).map(item => `${item.name} ${formatTokens(item.tokens)}`)
@@ -60,6 +70,6 @@ export const startLines = (
   const parkedLine =
     parked.length === 0
       ? 'parked:  nothing'
-      : `parked:  ${parked.map(item => (item.tokens === undefined ? item.label : `${item.label} (${formatTokens(item.tokens)})`)).join(' · ')}     /toggle-<name> to switch on`
+      : `parked:  ${parked.map(item => `${item.label}${parkedFigure(item.cost)}`).join(' · ')}     /toggle-<name> to switch on`
   return [onLine, parkedLine]
 }
