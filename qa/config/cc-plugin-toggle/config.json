@@ -1,0 +1,10 @@
+{
+  "parked": [
+    { "plugin": "pt-dummy@inline", "hint": "The throwaway skills dummy-alpha and dummy-beta" },
+    { "plugin": "figma@claude-plugins-official" },
+    { "server": "claude.ai Pixel", "hint": "Envato IT helpdesk requests" },
+    { "plugin": "filetree@claude-code-filetree" },
+    { "server": "claude.ai Jira", "command": "clear" },
+    { "nothing": true }
+  ]
+}

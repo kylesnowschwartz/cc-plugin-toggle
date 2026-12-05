@@ -1,0 +1,1 @@
+{ "mcpServers": { "scratch-echo": { "command": "node", "args": ["../test-plugin/server.mjs", "scratch-echo"] } } }
