@@ -26,7 +26,7 @@ const COMMAND_SHAPE = /^toggle-[a-z0-9][a-z0-9-]*$/
 /** `figma@claude-plugins-official` → `figma`. */
 export const pluginName = (id: string): string => id.split('@')[0] ?? id
 
-/** The default command for a server: `claude.ai Pixel` → `toggle-pixel`, `plugin:figma:figma` → `toggle-figma`. */
+/** The default command for a server: `claude.ai Notion` → `toggle-notion`, `plugin:figma:figma` → `toggle-figma`. */
 export const serverSlug = (server: string): string => {
   const words = server.toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean)
   return words[words.length - 1] ?? 'server'

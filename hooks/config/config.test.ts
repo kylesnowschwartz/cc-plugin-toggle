@@ -13,8 +13,8 @@ describe('parseConfig', () => {
   })
 
   test('a server gets toggle-<last word> by default', async () => {
-    const { entries } = parseConfig(JSON.stringify({ parked: [{ server: 'claude.ai Pixel' }, { server: 'plugin:figma:figma' }] }))
-    expect(entries.map(e => e.command)).toEqual(['toggle-pixel', 'toggle-figma'])
+    const { entries } = parseConfig(JSON.stringify({ parked: [{ server: 'claude.ai Notion' }, { server: 'plugin:figma:figma' }] }))
+    expect(entries.map(e => e.command)).toEqual(['toggle-notion', 'toggle-figma'])
   })
 
   test('a given command and hint are kept', async () => {

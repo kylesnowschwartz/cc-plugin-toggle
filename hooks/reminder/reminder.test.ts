@@ -3,24 +3,24 @@ import { describe, expect, test } from 'claude-code/testing'
 import { ALL_ON_NOTE, wasCompacted, parkedNote, reminderFor } from './reminder'
 
 const figma = { label: 'figma', command: 'toggle-figma', hint: 'Figma files, design to code' }
-const pixel = { label: 'claude.ai Pixel', command: 'toggle-pixel', hint: 'IT helpdesk requests' }
+const notion = { label: 'claude.ai Notion', command: 'toggle-notion', hint: 'Notion pages and databases' }
 const typed = (_text: string) => ({ isCommand: false, originKind: 'composer' })
 const command = { isCommand: true, originKind: 'composer' }
 
 describe('reminderFor', () => {
   test('the first typed prompt carries the parked list', async () => {
-    const note = reminderFor(typed('make a mockup'), [figma, pixel], undefined)
-    expect(note).toBe(parkedNote([figma, pixel]))
+    const note = reminderFor(typed('make a mockup'), [figma, notion], undefined)
+    expect(note).toBe(parkedNote([figma, notion]))
     expect(note).toContain('- figma: Figma files, design to code. Command: /toggle-figma')
     expect(note).toContain('reloads plugins by itself')
   })
 
   test('the second prompt carries nothing when the list is the same', async () => {
-    expect(reminderFor(typed('again'), [figma, pixel], parkedNote([figma, pixel]))).toBeUndefined()
+    expect(reminderFor(typed('again'), [figma, notion], parkedNote([figma, notion]))).toBeUndefined()
   })
 
   test('a prompt after a toggle carries the new list', async () => {
-    expect(reminderFor(typed('next'), [pixel], parkedNote([figma, pixel]))).toBe(parkedNote([pixel]))
+    expect(reminderFor(typed('next'), [notion], parkedNote([figma, notion]))).toBe(parkedNote([notion]))
   })
 
   test('a slash command carries nothing', async () => {

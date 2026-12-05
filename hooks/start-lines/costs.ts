@@ -8,7 +8,7 @@ export type Breakdown = {
   mcpTools: readonly { serverName: string; tokens: number; isLoaded: boolean }[]
 }
 
-/** A server as tool names spell it: `claude.ai Pixel` → `claude_ai_Pixel`, `plugin:figma:figma` → `plugin_figma_figma`. */
+/** A server as tool names spell it: `claude.ai Notion` → `claude_ai_Notion`, `plugin:figma:figma` → `plugin_figma_figma`. */
 export const toolServerName = (server: string): string => server.replace(/[^A-Za-z0-9_-]/g, '_')
 
 export type Costs = {

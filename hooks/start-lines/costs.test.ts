@@ -20,7 +20,7 @@ const breakdown = {
   mcpTools: [
     { serverName: 'plugin_figma_figma', tokens: 1200, isLoaded: true },
     { serverName: 'plugin_figma_figma', tokens: 5000, isLoaded: false },
-    { serverName: 'claude_ai_Pixel', tokens: 400, isLoaded: true },
+    { serverName: 'claude_ai_Notion', tokens: 400, isLoaded: true },
   ],
 }
 
@@ -33,9 +33,9 @@ describe('cost attribution', () => {
   })
 
   test('a server entry is found under the tool-name spelling', async () => {
-    expect(toolServerName('claude.ai Pixel')).toBe('claude_ai_Pixel')
+    expect(toolServerName('claude.ai Notion')).toBe('claude_ai_Notion')
     expect(toolServerName('plugin:figma:figma')).toBe('plugin_figma_figma')
-    const { entries } = parseConfig(JSON.stringify({ parked: [{ server: 'claude.ai Pixel' }, { plugin: 'figma@official' }, { server: 'plugin:figma:figma', command: 'toggle-ff' }] }))
+    const { entries } = parseConfig(JSON.stringify({ parked: [{ server: 'claude.ai Notion' }, { plugin: 'figma@official' }, { server: 'plugin:figma:figma', command: 'toggle-ff' }] }))
     const costs = attribute(breakdown, ['figma'])
     expect(entries.map(entry => entryCost(entry, costs))).toEqual([
       { alwaysOn: 400, onDemand: 0 },
@@ -65,9 +65,9 @@ describe('startLines', () => {
       { name: 'f', tokens: 800 },
       { name: 'g', tokens: 340 },
     ]
-    const [on, parked] = startLines(loaded, ['figma', 'pixel', 'jira'])
+    const [on, parked] = startLines(loaded, ['figma', 'notion', 'jira'])
     expect(on).toBe('on      b 2.1k · c 1.6k · d 1.1k · e 900 · f 800 · 2 more 440')
-    expect(parked).toBe('parked  figma · pixel · jira')
+    expect(parked).toBe('parked  figma · notion · jira')
   })
 
   test('says nothing is parked when the list is empty', async () => {

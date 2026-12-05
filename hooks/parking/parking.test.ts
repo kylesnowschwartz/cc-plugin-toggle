@@ -4,7 +4,7 @@ import { parseConfig } from '../config/config'
 import { decidePlugin, decideServer, itemState, reconcile, switchOff, switchOn, unparkable } from './parking'
 
 const { entries } = parseConfig(
-  JSON.stringify({ parked: [{ plugin: 'figma@official' }, { plugin: 'miro' }, { server: 'claude.ai Pixel' }] }),
+  JSON.stringify({ parked: [{ plugin: 'figma@official' }, { plugin: 'miro' }, { server: 'claude.ai Notion' }] }),
 )
 const figma = { name: 'figma', provenance: 'figma@official' }
 
@@ -39,11 +39,11 @@ describe('plugins', () => {
 
 describe('servers', () => {
   test('a listed server that is not switched on is held', async () => {
-    expect(decideServer(entries, [], 'claude.ai Pixel').park).toBe(true)
+    expect(decideServer(entries, [], 'claude.ai Notion').park).toBe(true)
   })
 
   test('a switched-on server connects', async () => {
-    expect(decideServer(entries, ['claude.ai Pixel'], 'claude.ai Pixel').park).toBe(false)
+    expect(decideServer(entries, ['claude.ai Notion'], 'claude.ai Notion').park).toBe(false)
   })
 
   test('an unlisted server connects', async () => {
@@ -59,20 +59,20 @@ describe('the switched-on list', () => {
   })
 
   test('reconcile loads what is on and missing, and parks what is loaded but not on', async () => {
-    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], { loadedPlugins: ['miro'], connectedServers: [] })
+    const plan = reconcile(entries, ['figma@official', 'claude.ai Notion'], { loadedPlugins: ['miro'], connectedServers: [] })
     expect(plan.toLoad.map(e => e.id)).toEqual(['figma@official'])
     expect(plan.toPark.map(e => e.id)).toEqual(['miro'])
-    expect(plan.toConnect.map(e => e.id)).toEqual(['claude.ai Pixel'])
+    expect(plan.toConnect.map(e => e.id)).toEqual(['claude.ai Notion'])
   })
 
   test('reconcile leaves a matching session alone', async () => {
-    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], { loadedPlugins: ['figma'], connectedServers: ['claude.ai Pixel'] })
+    const plan = reconcile(entries, ['figma@official', 'claude.ai Notion'], { loadedPlugins: ['figma'], connectedServers: ['claude.ai Notion'] })
     expect([plan.toLoad, plan.toPark, plan.toConnect]).toEqual([[], [], []])
   })
 })
 
 describe('the state shown', () => {
-  const [figmaEntry, , pixel] = entries as [(typeof entries)[0], (typeof entries)[0], (typeof entries)[0]]
+  const [figmaEntry, , notion] = entries as [(typeof entries)[0], (typeof entries)[0], (typeof entries)[0]]
   const none = { loadedPlugins: [], connectedServers: [] }
 
   test('comes from the switched-on list and what the session holds', async () => {
@@ -82,9 +82,9 @@ describe('the state shown', () => {
   })
 
   test('a connected server that is not switched on lingers; a held one is parked', async () => {
-    expect(itemState(pixel, [], { ...none, connectedServers: ['claude.ai Pixel'] })).toBe('lingering')
-    expect(itemState(pixel, [], none)).toBe('parked')
-    expect(itemState(pixel, ['claude.ai Pixel'], { ...none, connectedServers: ['claude.ai Pixel'] })).toBe('on')
+    expect(itemState(notion, [], { ...none, connectedServers: ['claude.ai Notion'] })).toBe('lingering')
+    expect(itemState(notion, [], none)).toBe('parked')
+    expect(itemState(notion, ['claude.ai Notion'], { ...none, connectedServers: ['claude.ai Notion'] })).toBe('on')
   })
 
   test('a listed plugin still loaded though not switched on cannot be parked in this session', async () => {

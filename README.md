@@ -4,6 +4,8 @@ A Claude Code mod that keeps chosen plugins and MCP servers parked. A parked ite
 
 ## Install
 
+Requires Claude Code 2.1.337 or later.
+
 From a local folder:
 
 ```
