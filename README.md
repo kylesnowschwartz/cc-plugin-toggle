@@ -2,6 +2,8 @@
 
 A Claude Code mod that keeps chosen plugins and MCP servers parked. A parked item stays installed but is not loaded into a session, so its skills, agents and tool schemas cost no context. You switch it on in the running session with `/toggle-<name>`.
 
+![The start lines list loaded plugins with their token cost and the parked items; /toggle-figma loads Figma in the running session](docs/toggle-figma.png)
+
 ## Install
 
 Requires Claude Code 2.1.337 or later.
