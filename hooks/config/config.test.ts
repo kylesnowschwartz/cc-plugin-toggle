@@ -26,14 +26,15 @@ describe('parseConfig', () => {
     const config = parseConfig(JSON.stringify({ parked: [{ plugin: 'figma@a' }, { server: 'plugin:figma:figma' }] }))
     expect(config.entries.map(e => e.id)).toEqual(['figma@a'])
     expect(config.problems.length).toBe(1)
-    expect(config.problems[0]).toContain('/toggle-figma is already taken')
+    expect(config.problems[0]).toBe('entry 2 (server plugin:figma:figma) skipped: the command /toggle-figma is already taken')
   })
 
   test('a malformed entry is skipped with one line naming it', async () => {
     const config = parseConfig(JSON.stringify({ parked: [{ plugin: 'a', server: 'b' }, 'figma', { plugin: 'ok' }, { plugin: 'x', command: 'Bad Name' }] }))
     expect(config.entries.map(e => e.id)).toEqual(['ok'])
     expect(config.problems.length).toBe(3)
-    expect(config.problems[1]).toContain('"figma"')
+    expect(config.problems[0]).toBe('entry 1 (plugin a) skipped: it needs exactly one of "plugin" or "server"')
+    expect(config.problems[1]).toBe('entry 2 skipped: it is not an object')
   })
 
   test('a command must be toggle-<letters, digits, hyphens>, given or by default', async () => {

@@ -38,9 +38,14 @@ export const defaultCommand = (kind: Entry['kind'], id: string): string =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const describe = (raw: unknown): string => {
-  const text = JSON.stringify(raw) ?? String(raw)
-  return text.length > 60 ? `${text.slice(0, 57)}...` : text
+/** `entry 4 (plugin figma@official)`, or `entry 5` when the entry names nothing readable. */
+const entryName = (raw: unknown, position: number): string => {
+  if (isRecord(raw))
+    for (const kind of ['plugin', 'server'] as const) {
+      const id = raw[kind]
+      if (typeof id === 'string' && id.trim() !== '') return `entry ${position} (${kind} ${id.trim()})`
+    }
+  return `entry ${position}`
 }
 
 const readEntry = (raw: unknown): Entry | string => {
@@ -85,19 +90,20 @@ export const parseConfig = (text: string | undefined): Config => {
   const entries: Entry[] = []
   const seenCommands = new Set<string>(['toggle'])
   const seenIds = new Set<string>()
-  for (const item of list) {
+  for (const [index, item] of list.entries()) {
+    const name = entryName(item, index + 1)
     const entry = readEntry(item)
     if (typeof entry === 'string') {
-      problems.push(`skipped ${describe(item)}: ${entry}`)
+      problems.push(`${name} skipped: ${entry}`)
       continue
     }
     const key = `${entry.kind}:${entry.id}`
     if (seenIds.has(key)) {
-      problems.push(`skipped ${describe(item)}: ${entry.id} is listed twice`)
+      problems.push(`${name} skipped: it is listed twice`)
       continue
     }
     if (seenCommands.has(entry.command)) {
-      problems.push(`skipped ${describe(item)}: the command /${entry.command} is already taken`)
+      problems.push(`${name} skipped: the command /${entry.command} is already taken`)
       continue
     }
     seenIds.add(key)
