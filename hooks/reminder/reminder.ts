@@ -27,8 +27,9 @@ export const reminderFor = (prompt: PromptSeen, items: readonly ParkedItem[], to
 }
 
 /**
- * Whether the context shrank so sharply since the last prompt that it was
- * compacted, so the parked list must be sent again: under half the last size.
+ * Whether the context shrank since the last prompt, which only a compaction
+ * or a rewind does, so the parked list must be sent again: a fall of more
+ * than a tenth.
  */
 export const wasCompacted = (lastTokens: number | undefined, tokens: number): boolean =>
-  lastTokens !== undefined && tokens < lastTokens / 2
+  lastTokens !== undefined && tokens < lastTokens * 0.9

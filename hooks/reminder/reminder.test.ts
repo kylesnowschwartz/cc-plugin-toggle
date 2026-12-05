@@ -44,7 +44,8 @@ describe('reminderFor', () => {
 describe('a compaction', () => {
   test('is a fall to under half the context size at the last prompt', async () => {
     expect(wasCompacted(80_000, 12_000)).toBe(true)
-    expect(wasCompacted(80_000, 40_000)).toBe(false)
+    expect(wasCompacted(80_000, 60_000)).toBe(true)
+    expect(wasCompacted(80_000, 76_000)).toBe(false)
     expect(wasCompacted(80_000, 95_000)).toBe(false)
   })
 
