@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { parseConfig } from '../config/config'
-import { connectedText, listing, reloadLine, toggle } from './commands'
+import { connectedText, listing, reloadFailedLine, reloadLine, reloadOutcome, toggle } from './commands'
 
 const { entries } = parseConfig(JSON.stringify({ parked: [{ plugin: 'figma@official' }, { server: 'claude.ai Pixel' }] }))
 const [figma, pixel] = entries as [(typeof entries)[0], (typeof entries)[0]]
@@ -57,4 +57,16 @@ describe('the listing', () => {
 test('the reload line carries the tokens', async () => {
   expect(reloadLine(figma, true, 'Reloaded: 27 plugins', 2500)).toBe('figma loaded (+2.5k tokens always on). Reloaded: 27 plugins')
   expect(reloadLine(figma, false, 'Reloaded: 26 plugins', undefined)).toBe('figma parked. Reloaded: 26 plugins')
+})
+
+describe('a failed effect', () => {
+  test('a server that does not connect stays parked and the reason is shown', async () => {
+    expect(connectedText(pixel, { isConnected: false, message: 'needs auth' })).toBe('claude.ai Pixel did not connect, so it stays parked: needs auth')
+  })
+
+  test('a reload with a non-zero exit is a failure with its text as the reason', async () => {
+    expect(reloadOutcome({ text: 'Reloaded: 3 plugins' })).toEqual({ ok: true, text: 'Reloaded: 3 plugins' })
+    expect(reloadOutcome({ text: 'refused', exitCode: 1 })).toEqual({ ok: false, reason: 'refused' })
+    expect(reloadFailedLine(figma, true, 'refused')).toBe('The plugin reload failed, so figma stays parked: refused')
+  })
 })

@@ -29,7 +29,7 @@ export const toggle = (entry: Entry, switchedOn: readonly string[], lingering: r
 }
 
 export const connectedText = (entry: Entry, result: { isConnected: boolean; message?: string }): string =>
-  result.isConnected ? `${entry.label} is connected.` : `${entry.label} did not connect: ${result.message ?? 'no reason given'}.`
+  result.isConnected ? `${entry.label} is connected.` : `${entry.label} did not connect, so it stays parked: ${result.message ?? 'no reason given'}`
 
 export type EntryState = 'on' | 'parked' | 'lingering'
 
@@ -60,3 +60,14 @@ export const reloadLine = (entry: Entry, isOn: boolean, reloadText: string, toke
   const change = tokens === undefined || tokens === 0 ? '' : ` (${isOn ? '+' : '-'}${formatTokens(tokens)} tokens always on)`
   return `${entry.label} ${isOn ? 'loaded' : 'parked'}${change}. ${reloadText}`.trim()
 }
+
+/** What a plugin reload came to: its summary, or why it failed. */
+export type ReloadOutcome = { ok: true; text: string } | { ok: false; reason: string }
+
+export const reloadOutcome = (result: { text?: string; exitCode?: number }): ReloadOutcome =>
+  result.exitCode !== undefined && result.exitCode !== 0
+    ? { ok: false, reason: result.text?.trim() || `it ended with exit code ${result.exitCode}` }
+    : { ok: true, text: result.text ?? '' }
+
+export const reloadFailedLine = (entry: Entry, isOn: boolean, reason: string): string =>
+  `The plugin reload failed, so ${entry.label} stays ${isOn ? 'parked' : 'on'}: ${reason}`

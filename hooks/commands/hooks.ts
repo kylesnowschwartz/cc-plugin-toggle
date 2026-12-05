@@ -4,21 +4,27 @@ import type { Entry } from '../config/config'
 import { currentConfig } from '../config/current'
 import { readLingering, readSwitchedOn, writeLingering, writeSwitchedOn } from '../parking/state'
 import { measure, storedCost } from '../start-lines/hooks'
-import { connectedText, listing, reloadLine, toggle } from './commands'
+import { connectedText, listing, reloadFailedLine, reloadLine, reloadOutcome, toggle } from './commands'
 
-/** Runs `/reload-plugins`, then reports it with the always-on tokens the entry adds or removes. */
-async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean): Promise<void> {
-  const reloaded = await $.command.run({ command: 'reload-plugins' }).then(
-    result => result.text ?? '',
-    (error: unknown) => `The plugin reload failed: ${String(error)}`,
-  )
+/** Runs `/reload-plugins`, then reports it; when the reload fails the lists go back as they were. */
+async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean, before: { switchedOn: string[]; lingering: string[] }): Promise<void> {
+  const outcome = await $.command.run({ command: 'reload-plugins' }).then(reloadOutcome, (error: unknown) => ({
+    ok: false as const,
+    reason: error instanceof Error ? error.message : String(error),
+  }))
+  if (!outcome.ok) {
+    await writeSwitchedOn($, before.switchedOn)
+    await writeLingering($, before.lingering)
+    $.ui.log(reloadFailedLine(entry, isOn, outcome.reason))
+    return
+  }
   if (isOn) await measure($, (await currentConfig($)).entries).catch(() => undefined)
-  $.ui.log(reloadLine(entry, isOn, reloaded, await storedCost($, entry.id)))
+  $.ui.log(reloadLine(entry, isOn, outcome.text, await storedCost($, entry.id)))
 }
 
 /** Reloads from a timer, since a command hook cannot run a command itself. */
-function reloadFor($: EngineInterface, entry: Entry, isOn: boolean): void {
-  $.clock.after(0, () => reloadAndReport($, entry, isOn))
+function reloadFor($: EngineInterface, entry: Entry, isOn: boolean, before: { switchedOn: string[]; lingering: string[] }): void {
+  $.clock.after(0, () => reloadAndReport($, entry, isOn, before))
 }
 
 /** Registers `/toggle` and one `/toggle-<name>` command per entry; a refused one logs a line and the rest go on. */
@@ -51,15 +57,19 @@ export function installCommands(hook: On): void {
     }
     const entry = entries.find(item => item.command === e.command)
     if (entry === undefined) return next(e)
-    const change = toggle(entry, await readSwitchedOn($), await readLingering($))
-    await writeSwitchedOn($, change.switchedOn)
-    await writeLingering($, change.lingering)
-    if (change.effect === 'reload') reloadFor($, entry, change.switchedOn.includes(entry.id))
+    const before = { switchedOn: await readSwitchedOn($), lingering: await readLingering($) }
+    const change = toggle(entry, before.switchedOn, before.lingering)
     if (change.effect === 'connect') {
       const result = await $.mcp.connect(entry.id)
-      if (result.isConnected) await measure($, entries).catch(() => undefined)
+      if (!result.isConnected) return { text: connectedText(entry, result) }
+      await writeSwitchedOn($, change.switchedOn)
+      await writeLingering($, change.lingering)
+      await measure($, entries).catch(() => undefined)
       return { text: connectedText(entry, result) }
     }
+    await writeSwitchedOn($, change.switchedOn)
+    await writeLingering($, change.lingering)
+    if (change.effect === 'reload') reloadFor($, entry, change.switchedOn.includes(entry.id), before)
     return { text: change.text }
   }).catch(($, e, next) =>
     next.called || !e.command.startsWith('toggle') ? next(e) : { text: `The toggle command failed: ${next.error.message ?? next.error.kind}` },
