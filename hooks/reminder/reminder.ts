@@ -26,6 +26,9 @@ export const reminderFor = (prompt: PromptSeen, items: readonly ParkedItem[], to
   return note === told ? undefined : note
 }
 
-/** Whether a compaction replaced the conversation, so the parked list must be sent again. */
-export const isRealCompaction = (trigger: string, result: { skip?: string }): boolean =>
-  trigger !== 'precompute' && result.skip === undefined
+/**
+ * Whether the context shrank so sharply since the last prompt that it was
+ * compacted, so the parked list must be sent again: under half the last size.
+ */
+export const wasCompacted = (lastTokens: number | undefined, tokens: number): boolean =>
+  lastTokens !== undefined && tokens < lastTokens / 2
