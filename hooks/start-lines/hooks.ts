@@ -1,11 +1,12 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { Entry } from '../config/config'
+import { entryState } from '../commands/commands'
 import { currentConfig } from '../config/current'
+import { restore, RESTORE_DELAY_MS } from '../parking/restore'
+import { readLingering, readSwitchedOn } from '../parking/state'
 import { attribute, type Costs, entryCost, startLines } from './costs'
 import { costKey } from './tokens'
-
-const START_LINES_DELAY_MS = 2000
 
 export type Measured = { costs: Costs; loadedPlugins: string[] }
 
@@ -38,19 +39,19 @@ async function showStartLines($: EngineInterface): Promise<void> {
   const { entries, startLine } = await currentConfig($)
   const { costs, loadedPlugins } = await measure($, entries)
   if (!startLine) return
-  const parkedIds = new Set(entries.filter(entry => entry.kind === 'plugin' && !loadedPlugins.includes(entry.label)).map(entry => entry.id))
-  const { value: servers } = await $.state.get({ plugin: 'engine', key: 'servers' })
-  const connected = (servers ?? []).filter(server => server.state === 'connected').map(server => server.name)
-  for (const entry of entries) if (entry.kind === 'server' && !connected.includes(entry.id)) parkedIds.add(entry.id)
+  const switchedOn = await readSwitchedOn($)
+  const lingering = await readLingering($)
   const parked: { label: string; tokens: number | undefined }[] = []
-  for (const entry of entries) if (parkedIds.has(entry.id)) parked.push({ label: entry.label, tokens: await storedCost($, entry.id) })
+  for (const entry of entries)
+    if (entryState(entry, switchedOn, lingering) === 'parked') parked.push({ label: entry.label, tokens: await storedCost($, entry.id) })
   const loaded = loadedPlugins.map(name => ({ name, tokens: costs.plugins.get(name) ?? 0 }))
   for (const line of startLines(loaded, parked)) $.ui.log(line)
 }
 
-/** Shows the two lines about two seconds after start, once plugins and servers have settled. */
-export function scheduleStartLines($: EngineInterface): void {
-  $.clock.after(START_LINES_DELAY_MS, () =>
-    showStartLines($).catch(error => $.ui.log(`start lines failed: ${String(error)}`, { to: 'debug' })),
-  )
+/** After start: restore the switched-on items first, then show the two lines, so they describe the settled session. */
+export function scheduleRestoreAndStartLines($: EngineInterface): void {
+  $.clock.after(RESTORE_DELAY_MS, async () => {
+    await restore($).catch(error => $.ui.log(`restore failed: ${String(error)}`, { to: 'debug' }))
+    await showStartLines($).catch(error => $.ui.log(`start lines failed: ${String(error)}`, { to: 'debug' }))
+  })
 }
