@@ -3,6 +3,7 @@ import type { Register } from 'claude-code'
 import { installCommands, registerToggleCommands } from './commands/hooks'
 import { currentConfig } from './config/current'
 import { installParking } from './parking/hooks'
+import { scheduleRestore } from './parking/restore'
 
 export const register: Register = hook => {
   installParking(hook)
@@ -12,6 +13,13 @@ export const register: Register = hook => {
     const config = await currentConfig($)
     for (const problem of config.problems) $.ui.log(`plugin-toggle: ${problem}`)
     await registerToggleCommands($, config.entries)
+    scheduleRestore($)
     return next(e)
-  })
+  }).catch(($, e, next) => next(e))
+
+  hook('session.load', async ($, e, next) => {
+    const result = await next(e)
+    scheduleRestore($)
+    return result
+  }).catch(($, e, next) => next(e))
 }
