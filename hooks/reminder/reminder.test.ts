@@ -1,0 +1,41 @@
+import { describe, expect, test } from 'claude-code/testing'
+
+import { ALL_ON_NOTE, parkedNote, reminderFor } from './reminder'
+
+const figma = { label: 'figma', command: 'toggle-figma', hint: 'Figma files, design to code' }
+const pixel = { label: 'claude.ai Pixel', command: 'toggle-pixel', hint: 'IT helpdesk requests' }
+const typed = (text: string) => ({ text, originKind: 'composer' })
+
+describe('reminderFor', () => {
+  test('the first typed prompt carries the parked list', async () => {
+    const note = reminderFor(typed('make a mockup'), [figma, pixel], undefined)
+    expect(note).toBe(parkedNote([figma, pixel]))
+    expect(note).toContain('- figma: Figma files, design to code. Command: /toggle-figma')
+    expect(note).toContain('reloads plugins by itself')
+  })
+
+  test('the second prompt carries nothing when the list is the same', async () => {
+    expect(reminderFor(typed('again'), [figma, pixel], parkedNote([figma, pixel]))).toBeUndefined()
+  })
+
+  test('a prompt after a toggle carries the new list', async () => {
+    expect(reminderFor(typed('next'), [pixel], parkedNote([figma, pixel]))).toBe(parkedNote([pixel]))
+  })
+
+  test('a slash command carries nothing', async () => {
+    expect(reminderFor(typed('/toggle-figma'), [figma], undefined)).toBeUndefined()
+  })
+
+  test('a prompt that did not come from the composer carries nothing', async () => {
+    expect(reminderFor({ text: 'hi', originKind: 'sdk' }, [figma], undefined)).toBeUndefined()
+  })
+
+  test('once all is on after a note, one note says so, then nothing', async () => {
+    expect(reminderFor(typed('go'), [], parkedNote([figma]))).toBe(ALL_ON_NOTE)
+    expect(reminderFor(typed('go'), [], ALL_ON_NOTE)).toBeUndefined()
+  })
+
+  test('nothing parked and nothing sent before means no note', async () => {
+    expect(reminderFor(typed('go'), [], undefined)).toBeUndefined()
+  })
+})
