@@ -1,0 +1,5 @@
+{
+  "name": "cc-plugin-toggle",
+  "owner": { "name": "kylesnowschwartz" },
+  "plugins": [{ "name": "plugin-toggle", "source": "./" }]
+}

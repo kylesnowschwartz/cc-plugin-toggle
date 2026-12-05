@@ -1,0 +1,7 @@
+{
+  "name": "plugin-toggle",
+  "version": "0.1.0",
+  "description": "Keep chosen plugins and MCP servers parked until you switch them on with /toggle-<name>, and see what each one costs in context",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
