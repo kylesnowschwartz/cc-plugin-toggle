@@ -65,16 +65,12 @@ describe('startLines', () => {
       { name: 'f', tokens: 800 },
       { name: 'g', tokens: 340 },
     ]
-    const [on, parked] = startLines(loaded, [
-      { label: 'figma', cost: { alwaysOn: 2500, onDemand: 0 } },
-      { label: 'claude.ai Pixel', cost: { alwaysOn: 0, onDemand: 834 } },
-      { label: 'claude.ai Jira', cost: undefined },
-    ])
-    expect(on).toBe('on:      b 2.1k · c 1.6k · d 1.1k · e 900 · f 800 · 2 more 440')
-    expect(parked).toBe('parked (tokens each adds when on):  figma 2.5k · claude.ai Pixel 0 · not measured yet: claude.ai Jira     /toggle-<name> to switch on')
+    const [on, parked] = startLines(loaded, ['figma', 'pixel', 'jira'])
+    expect(on).toBe('on      b 2.1k · c 1.6k · d 1.1k · e 900 · f 800 · 2 more 440')
+    expect(parked).toBe('parked  figma · pixel · jira')
   })
 
   test('says nothing is parked when the list is empty', async () => {
-    expect(startLines([], [])).toEqual(['on:      no plugins', 'parked:  nothing'])
+    expect(startLines([], [])).toEqual(['on      no plugins', 'parked  nothing'])
   })
 })

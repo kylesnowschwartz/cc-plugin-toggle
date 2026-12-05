@@ -11,7 +11,7 @@ The test configuration parks the throwaway plugin `pt-dummy`, `figma`, `filetree
 
 Check after each Claude Code update:
 
-1. The `on:` and `parked:` lines appear at start.
+1. The `on` and `parked` lines appear at start.
 2. `/toggle` lists the four entries as parked.
 3. `/toggle-pt-dummy` loads the plugin; `/pt-dummy:dummy-alpha` is offered.
 4. `/toggle-pixel` connects the connector.

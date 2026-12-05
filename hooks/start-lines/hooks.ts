@@ -40,11 +40,9 @@ async function showStartLines($: EngineInterface): Promise<void> {
   if (!startLine) return
   const switchedOn = await readSwitchedOn($)
   const seen = await readSeen($)
-  const parked: { label: string; cost: ItemCost | undefined }[] = []
-  for (const entry of entries)
-    if (itemState(entry, switchedOn, seen) === 'parked') parked.push({ label: entry.label, cost: await storedCost($, entry.id) })
+  const parkedNames = entries.filter(entry => itemState(entry, switchedOn, seen) === 'parked').map(entry => entry.command.replace(/^toggle-/, ''))
   const loaded = loadedPlugins.map(name => ({ name, tokens: costs.plugins.get(name) ?? 0 }))
-  for (const line of startLines(loaded, parked)) $.ui.log(line)
+  for (const line of startLines(loaded, parkedNames)) $.ui.log(line)
 }
 
 /** After start: restore the switched-on items first, then show the two lines, so they describe the settled session. */
