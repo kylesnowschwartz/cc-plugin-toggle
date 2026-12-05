@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { parseConfig } from '../config/config'
-import { decidePlugin, decideServer, pluginsToRestore, serversToRestore, switchOff, switchOn } from './parking'
+import { decidePlugin, decideServer, reconcile, switchOff, switchOn } from './parking'
 
 const { entries } = parseConfig(
   JSON.stringify({ parked: [{ plugin: 'figma@official' }, { plugin: 'miro' }, { server: 'claude.ai Pixel' }] }),
@@ -58,10 +58,21 @@ describe('the switched-on list', () => {
     expect(switchOff(['a', 'b'], 'a')).toEqual(['b'])
   })
 
-  test('restore names switched-on plugins that are not loaded, and switched-on servers', async () => {
-    const on = ['figma@official', 'miro', 'claude.ai Pixel']
-    expect(pluginsToRestore(entries, on, ['miro']).map(e => e.id)).toEqual(['figma@official'])
-    expect(pluginsToRestore(entries, on, ['miro', 'figma'])).toEqual([])
-    expect(serversToRestore(entries, on).map(e => e.id)).toEqual(['claude.ai Pixel'])
+  test('reconcile loads what is on and missing, and parks what is loaded but not on', async () => {
+    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], [], ['miro'], [])
+    expect(plan.toLoad.map(e => e.id)).toEqual(['figma@official'])
+    expect(plan.toPark.map(e => e.id)).toEqual(['miro'])
+    expect(plan.toConnect.map(e => e.id)).toEqual(['claude.ai Pixel'])
+    expect(plan.lingering).toEqual([])
+  })
+
+  test('reconcile leaves a matching session alone', async () => {
+    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], [], ['figma'], ['claude.ai Pixel'])
+    expect([plan.toLoad, plan.toPark, plan.toConnect, plan.lingering]).toEqual([[], [], [], []])
+  })
+
+  test('a connected server that is not on lingers until the session ends', async () => {
+    expect(reconcile(entries, [], [], [], ['claude.ai Pixel']).lingering).toEqual(['claude.ai Pixel'])
+    expect(reconcile(entries, [], ['claude.ai Pixel'], [], []).lingering).toEqual([])
   })
 })
