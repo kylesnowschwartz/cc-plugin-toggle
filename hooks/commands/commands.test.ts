@@ -8,16 +8,15 @@ const [figma, pixel] = entries as [(typeof entries)[0], (typeof entries)[0]]
 
 describe('a plugin toggle', () => {
   test('switches a parked plugin on and reloads', async () => {
-    expect(toggle(figma, [], [])).toEqual({
+    expect(toggle(figma, [])).toEqual({
       switchedOn: ['figma@official'],
-      lingering: [],
       effect: 'reload',
       text: 'figma is loading (plugins reload now).',
     })
   })
 
   test('parks a switched-on plugin and reloads', async () => {
-    const change = toggle(figma, ['figma@official', 'claude.ai Pixel'], [])
+    const change = toggle(figma, ['figma@official', 'claude.ai Pixel'])
     expect(change.switchedOn).toEqual(['claude.ai Pixel'])
     expect(change.effect).toBe('reload')
     expect(change.text).toBe('figma is parked again (plugins reload now).')
@@ -26,15 +25,14 @@ describe('a plugin toggle', () => {
 
 describe('a server toggle', () => {
   test('switches a parked server on and connects it', async () => {
-    const change = toggle(pixel, [], ['claude.ai Pixel'])
-    expect(change).toEqual({ switchedOn: ['claude.ai Pixel'], lingering: [], effect: 'connect', text: 'claude.ai Pixel is connecting.' })
+    const change = toggle(pixel, [])
+    expect(change).toEqual({ switchedOn: ['claude.ai Pixel'], effect: 'connect', text: 'claude.ai Pixel is connecting.' })
     expect(connectedText(pixel, { isConnected: true })).toBe('claude.ai Pixel is connected.')
   })
 
   test('parks a connected server from the next session', async () => {
-    expect(toggle(pixel, ['claude.ai Pixel'], [])).toEqual({
+    expect(toggle(pixel, ['claude.ai Pixel'])).toEqual({
       switchedOn: [],
-      lingering: ['claude.ai Pixel'],
       effect: 'none',
       text: 'claude.ai Pixel stays connected until this session ends; it is parked from the next session.',
     })
@@ -43,14 +41,14 @@ describe('a server toggle', () => {
 
 describe('the listing', () => {
   test('shows each entry with its state and cost', async () => {
-    expect(listing(entries, ['figma@official'], [], new Map([['figma@official', { alwaysOn: 2468, onDemand: 0 }], ['claude.ai Pixel', { alwaysOn: 0, onDemand: 834 }]]))).toBe(
+    expect(listing(entries, ['figma@official'], { loadedPlugins: ['figma'], connectedServers: [] }, new Map([['figma@official', { alwaysOn: 2468, onDemand: 0 }], ['claude.ai Pixel', { alwaysOn: 0, onDemand: 834 }]]))).toBe(
       '/toggle-figma  figma: on, 2.5k tokens always on\n/toggle-pixel  claude.ai Pixel: parked, 0 always on, 834 on demand',
     )
-    expect(listing(entries, [], ['claude.ai Pixel'], new Map())).toContain('claude.ai Pixel: on until this session ends')
+    expect(listing(entries, [], { loadedPlugins: [], connectedServers: ['claude.ai Pixel'] }, new Map())).toContain('claude.ai Pixel: on until this session ends')
   })
 
   test('says so when nothing is parked', async () => {
-    expect(listing([], [], [], new Map())).toContain('Nothing is parked')
+    expect(listing([], [], { loadedPlugins: [], connectedServers: [] }, new Map())).toContain('Nothing is parked')
   })
 })
 

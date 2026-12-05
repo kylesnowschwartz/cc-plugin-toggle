@@ -1,10 +1,10 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { Entry } from '../config/config'
-import { entryState } from '../commands/commands'
 import { currentConfig } from '../config/current'
 import { restore, RESTORE_DELAY_MS } from '../parking/restore'
-import { readLingering, readSwitchedOn } from '../parking/state'
+import { itemState } from '../parking/parking'
+import { readSeen, readSwitchedOn } from '../parking/state'
 import { attribute, type Costs, entryCost, startLines } from './costs'
 import { costKey, type ItemCost, readItemCost } from './tokens'
 
@@ -39,10 +39,10 @@ async function showStartLines($: EngineInterface): Promise<void> {
   const { costs, loadedPlugins } = await measure($, entries)
   if (!startLine) return
   const switchedOn = await readSwitchedOn($)
-  const lingering = await readLingering($)
+  const seen = await readSeen($)
   const parked: { label: string; cost: ItemCost | undefined }[] = []
   for (const entry of entries)
-    if (entryState(entry, switchedOn, lingering) === 'parked') parked.push({ label: entry.label, cost: await storedCost($, entry.id) })
+    if (itemState(entry, switchedOn, seen) === 'parked') parked.push({ label: entry.label, cost: await storedCost($, entry.id) })
   const loaded = loadedPlugins.map(name => ({ name, tokens: costs.plugins.get(name) ?? 0 }))
   for (const line of startLines(loaded, parked)) $.ui.log(line)
 }

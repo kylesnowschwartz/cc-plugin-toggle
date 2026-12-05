@@ -2,17 +2,17 @@ import type { EngineInterface, On } from 'claude-code'
 
 import { currentConfig } from '../config/current'
 import { hintKey } from '../parking/hooks'
-import { entryState } from '../commands/commands'
-import { readLingering, readSwitchedOn } from '../parking/state'
+import { itemState } from '../parking/parking'
+import { readSeen, readSwitchedOn } from '../parking/state'
 import { isRealCompaction, type ParkedItem, reminderFor } from './reminder'
 
 async function parkedItems($: EngineInterface): Promise<ParkedItem[]> {
   const { entries } = await currentConfig($)
   const switchedOn = await readSwitchedOn($)
-  const lingering = await readLingering($)
+  const seen = await readSeen($)
   const items: ParkedItem[] = []
   for (const entry of entries) {
-    if (entryState(entry, switchedOn, lingering) !== 'parked') continue
+    if (itemState(entry, switchedOn, seen) !== 'parked') continue
     const stored = entry.hint === undefined ? await $.store.get(hintKey(entry.id)) : undefined
     items.push({ label: entry.label, command: entry.command, hint: entry.hint ?? (typeof stored === 'string' ? stored : entry.label) })
   }

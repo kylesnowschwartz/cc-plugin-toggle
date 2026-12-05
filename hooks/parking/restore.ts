@@ -3,27 +3,20 @@ import type { EngineInterface } from 'claude-code'
 import { reloadOutcome } from '../commands/commands'
 import { currentConfig } from '../config/current'
 import { reconcile } from './parking'
-import { readLingering, readSwitchedOn, writeLingering } from './state'
+import { readSeen, readSwitchedOn } from './state'
 
 export const RESTORE_DELAY_MS = 1500
 
 /**
  * Makes the session match the conversation's switched-on list: one plugin
- * reload when a plugin is missing or loaded while parked, a connect for each
- * switched-on server, and connected servers that are not on kept as lingering.
+ * reload when a plugin is missing or loaded while parked, and a connect for each
+ * switched-on server.
  */
 export async function restore($: EngineInterface): Promise<void> {
   const { entries } = await currentConfig($)
   if (entries.length === 0) return
   const switchedOn = await readSwitchedOn($)
-  const [plugins, servers] = await Promise.all([
-    $.state.get({ plugin: 'engine', key: 'plugins' }),
-    $.state.get({ plugin: 'engine', key: 'servers' }),
-  ])
-  const loaded = (plugins.value ?? []).filter(plugin => plugin.state === 'enabled').map(plugin => plugin.name)
-  const connected = (servers.value ?? []).filter(server => server.state === 'connected').map(server => server.name)
-  const plan = reconcile(entries, switchedOn, await readLingering($), loaded, connected)
-  await writeLingering($, plan.lingering)
+  const plan = reconcile(entries, switchedOn, await readSeen($))
   if (plan.toLoad.length > 0 || plan.toPark.length > 0) {
     const outcome = await $.command.run({ command: 'reload-plugins' }).then(reloadOutcome, (error: unknown) => ({
       ok: false as const,

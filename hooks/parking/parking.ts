@@ -34,6 +34,24 @@ export const switchOn = (list: readonly string[], id: string): string[] => (list
 
 export const switchOff = (list: readonly string[], id: string): string[] => list.filter(item => item !== id)
 
+/** What the engine has in the session now: loaded plugins by name, connected servers by name. */
+export type Seen = { loadedPlugins: readonly string[]; connectedServers: readonly string[] }
+
+/**
+ * An entry's state, from the switched-on list and what the session holds:
+ * `on`, `parked`, `pending` (switched on, not loaded or connected yet), or
+ * `lingering` (a server that is connected but not switched on; it goes at the end of the session).
+ */
+export type ItemState = 'on' | 'parked' | 'pending' | 'lingering'
+
+export const itemState = (entry: Entry, switchedOn: readonly string[], seen: Seen): ItemState => {
+  const isOn = switchedOn.includes(entry.id)
+  const isPresent = entry.kind === 'plugin' ? seen.loadedPlugins.includes(entry.label) : seen.connectedServers.includes(entry.id)
+  if (isOn) return isPresent ? 'on' : 'pending'
+  if (!isPresent) return 'parked'
+  return entry.kind === 'server' ? 'lingering' : 'on'
+}
+
 /** What to do so the session matches the switched-on list. */
 export type Reconcile = {
   /** Switched-on plugins that are not loaded. */
@@ -42,26 +60,15 @@ export type Reconcile = {
   toPark: Entry[]
   /** Switched-on servers that are not connected. */
   toConnect: Entry[]
-  /** Servers connected but not switched on: they stay until the session ends. */
-  lingering: string[]
 }
 
-export const reconcile = (
-  entries: readonly Entry[],
-  switchedOn: readonly string[],
-  lingering: readonly string[],
-  loadedPlugins: readonly string[],
-  connectedServers: readonly string[],
-): Reconcile => {
+export const reconcile = (entries: readonly Entry[], switchedOn: readonly string[], seen: Seen): Reconcile => {
   const plugins = entries.filter(entry => entry.kind === 'plugin')
   const servers = entries.filter(entry => entry.kind === 'server')
   const isOn = (entry: Entry) => switchedOn.includes(entry.id)
-  const stillLingering = lingering.filter(id => !switchedOn.includes(id) && connectedServers.includes(id))
-  const connectedOff = servers.filter(entry => !isOn(entry) && connectedServers.includes(entry.id)).map(entry => entry.id)
   return {
-    toLoad: plugins.filter(entry => isOn(entry) && !loadedPlugins.includes(entry.label)),
-    toPark: plugins.filter(entry => !isOn(entry) && loadedPlugins.includes(entry.label)),
-    toConnect: servers.filter(entry => isOn(entry) && !connectedServers.includes(entry.id)),
-    lingering: [...new Set([...stillLingering, ...connectedOff])],
+    toLoad: plugins.filter(entry => isOn(entry) && !seen.loadedPlugins.includes(entry.label)),
+    toPark: plugins.filter(entry => !isOn(entry) && seen.loadedPlugins.includes(entry.label)),
+    toConnect: servers.filter(entry => isOn(entry) && !seen.connectedServers.includes(entry.id)),
   }
 }

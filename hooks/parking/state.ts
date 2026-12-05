@@ -1,5 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
+import type { Seen } from './parking'
+
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 
@@ -14,12 +16,14 @@ export async function writeSwitchedOn($: EngineInterface, list: string[]): Promi
   await $.state.set({ plugin: 'plugin-toggle', key: 'switchedOn' }, list, { lasts: 'transcript' })
 }
 
-/** Servers parked by command that stay connected until this session ends. */
-export async function readLingering($: EngineInterface): Promise<string[]> {
-  const { value } = await $.state.get({ plugin: 'plugin-toggle', key: 'lingering' })
-  return strings(value)
-}
-
-export async function writeLingering($: EngineInterface, list: string[]): Promise<void> {
-  await $.state.set({ plugin: 'plugin-toggle', key: 'lingering' }, list)
+/** The plugins loaded and the servers connected in the session now, as the engine lists them. */
+export async function readSeen($: EngineInterface): Promise<Seen> {
+  const [plugins, servers] = await Promise.all([
+    $.state.get({ plugin: 'engine', key: 'plugins' }),
+    $.state.get({ plugin: 'engine', key: 'servers' }),
+  ])
+  return {
+    loadedPlugins: (plugins.value ?? []).filter(plugin => plugin.state === 'enabled').map(plugin => plugin.name),
+    connectedServers: (servers.value ?? []).filter(server => server.state === 'connected').map(server => server.name),
+  }
 }

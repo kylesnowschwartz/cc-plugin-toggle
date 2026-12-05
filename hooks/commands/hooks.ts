@@ -2,20 +2,19 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { Entry } from '../config/config'
 import { currentConfig } from '../config/current'
-import { readLingering, readSwitchedOn, writeLingering, writeSwitchedOn } from '../parking/state'
+import { readSeen, readSwitchedOn, writeSwitchedOn } from '../parking/state'
 import { measure, storedCost } from '../start-lines/hooks'
 import type { ItemCost } from '../start-lines/tokens'
 import { connectedText, listing, reloadFailedLine, reloadLine, reloadOutcome, toggle } from './commands'
 
-/** Runs `/reload-plugins`, then reports it; when the reload fails the lists go back as they were. */
-async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean, before: { switchedOn: string[]; lingering: string[] }): Promise<void> {
+/** Runs `/reload-plugins`, then reports it; when the reload fails the switched-on list goes back as it was. */
+async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean, before: string[]): Promise<void> {
   const outcome = await $.command.run({ command: 'reload-plugins' }).then(reloadOutcome, (error: unknown) => ({
     ok: false as const,
     reason: error instanceof Error ? error.message : String(error),
   }))
   if (!outcome.ok) {
-    await writeSwitchedOn($, before.switchedOn)
-    await writeLingering($, before.lingering)
+    await writeSwitchedOn($, before)
     $.ui.log(reloadFailedLine(entry, isOn, outcome.reason))
     return
   }
@@ -24,7 +23,7 @@ async function reloadAndReport($: EngineInterface, entry: Entry, isOn: boolean, 
 }
 
 /** Reloads from a timer, since a command hook cannot run a command itself. */
-function reloadFor($: EngineInterface, entry: Entry, isOn: boolean, before: { switchedOn: string[]; lingering: string[] }): void {
+function reloadFor($: EngineInterface, entry: Entry, isOn: boolean, before: string[]): void {
   $.clock.after(0, () => reloadAndReport($, entry, isOn, before))
 }
 
@@ -54,22 +53,20 @@ export function installCommands(hook: On): void {
         const cost = await storedCost($, entry.id)
         if (cost !== undefined) costs.set(entry.id, cost)
       }
-      return { text: listing(entries, await readSwitchedOn($), await readLingering($), costs) }
+      return { text: listing(entries, await readSwitchedOn($), await readSeen($), costs) }
     }
     const entry = entries.find(item => item.command === e.command)
     if (entry === undefined) return next(e)
-    const before = { switchedOn: await readSwitchedOn($), lingering: await readLingering($) }
-    const change = toggle(entry, before.switchedOn, before.lingering)
+    const before = await readSwitchedOn($)
+    const change = toggle(entry, before)
     if (change.effect === 'connect') {
       const result = await $.mcp.connect(entry.id)
       if (!result.isConnected) return { text: connectedText(entry, result) }
       await writeSwitchedOn($, change.switchedOn)
-      await writeLingering($, change.lingering)
       await measure($, entries).catch(() => undefined)
       return { text: connectedText(entry, result) }
     }
     await writeSwitchedOn($, change.switchedOn)
-    await writeLingering($, change.lingering)
     if (change.effect === 'reload') reloadFor($, entry, change.switchedOn.includes(entry.id), before)
     return { text: change.text }
   }).catch(($, e, next) =>

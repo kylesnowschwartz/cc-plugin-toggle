@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { parseConfig } from '../config/config'
-import { decidePlugin, decideServer, reconcile, switchOff, switchOn } from './parking'
+import { decidePlugin, decideServer, itemState, reconcile, switchOff, switchOn } from './parking'
 
 const { entries } = parseConfig(
   JSON.stringify({ parked: [{ plugin: 'figma@official' }, { plugin: 'miro' }, { server: 'claude.ai Pixel' }] }),
@@ -59,20 +59,31 @@ describe('the switched-on list', () => {
   })
 
   test('reconcile loads what is on and missing, and parks what is loaded but not on', async () => {
-    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], [], ['miro'], [])
+    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], { loadedPlugins: ['miro'], connectedServers: [] })
     expect(plan.toLoad.map(e => e.id)).toEqual(['figma@official'])
     expect(plan.toPark.map(e => e.id)).toEqual(['miro'])
     expect(plan.toConnect.map(e => e.id)).toEqual(['claude.ai Pixel'])
-    expect(plan.lingering).toEqual([])
   })
 
   test('reconcile leaves a matching session alone', async () => {
-    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], [], ['figma'], ['claude.ai Pixel'])
-    expect([plan.toLoad, plan.toPark, plan.toConnect, plan.lingering]).toEqual([[], [], [], []])
+    const plan = reconcile(entries, ['figma@official', 'claude.ai Pixel'], { loadedPlugins: ['figma'], connectedServers: ['claude.ai Pixel'] })
+    expect([plan.toLoad, plan.toPark, plan.toConnect]).toEqual([[], [], []])
+  })
+})
+
+describe('the state shown', () => {
+  const [figmaEntry, , pixel] = entries as [(typeof entries)[0], (typeof entries)[0], (typeof entries)[0]]
+  const none = { loadedPlugins: [], connectedServers: [] }
+
+  test('comes from the switched-on list and what the session holds', async () => {
+    expect(itemState(figmaEntry, ['figma@official'], { ...none, loadedPlugins: ['figma'] })).toBe('on')
+    expect(itemState(figmaEntry, [], none)).toBe('parked')
+    expect(itemState(figmaEntry, ['figma@official'], none)).toBe('pending')
   })
 
-  test('a connected server that is not on lingers until the session ends', async () => {
-    expect(reconcile(entries, [], [], [], ['claude.ai Pixel']).lingering).toEqual(['claude.ai Pixel'])
-    expect(reconcile(entries, [], ['claude.ai Pixel'], [], []).lingering).toEqual([])
+  test('a connected server that is not switched on lingers; a held one is parked', async () => {
+    expect(itemState(pixel, [], { ...none, connectedServers: ['claude.ai Pixel'] })).toBe('lingering')
+    expect(itemState(pixel, [], none)).toBe('parked')
+    expect(itemState(pixel, ['claude.ai Pixel'], { ...none, connectedServers: ['claude.ai Pixel'] })).toBe('on')
   })
 })
