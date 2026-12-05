@@ -1,6 +1,6 @@
 import type { Entry } from '../config/config'
 import { type ItemState, itemState, type Seen, switchOff, switchOn } from '../parking/parking'
-import { costText, formatTokens, type ItemCost } from '../start-lines/tokens'
+import { costText, formatTokens, type ItemCost, parkedCostText } from '../start-lines/tokens'
 
 /** What a toggle command does to the switched-on list, and the line it prints. */
 export type Toggle = {
@@ -46,8 +46,10 @@ export const listing = (
   if (entries.length === 0) return 'Nothing is parked. List plugins and servers in ~/.config/cc-plugin-toggle/config.json.'
   return entries
     .map(entry => {
-      const figure = costText(costs.get(entry.id))
-      return `/${entry.command}  ${entry.label}: ${STATE_TEXT[itemState(entry, switchedOn, seen)]}, ${figure}`
+      const state = itemState(entry, switchedOn, seen)
+      const cost = costs.get(entry.id)
+      const text = state === 'parked' ? `parked (${parkedCostText(cost)})` : `${STATE_TEXT[state]}, ${costText(cost)}`
+      return `/${entry.command}  ${entry.label}: ${text}`
     })
     .join('\n')
 }
@@ -64,7 +66,10 @@ export type ReloadOutcome = { ok: true; text: string } | { ok: false; reason: st
 export const reloadOutcome = (result: { text?: string; exitCode?: number }): ReloadOutcome =>
   result.exitCode !== undefined && result.exitCode !== 0
     ? { ok: false, reason: result.text?.trim() || `it ended with exit code ${result.exitCode}` }
-    : { ok: true, text: result.text ?? '' }
+    : { ok: true, text: reloadSentence(result.text ?? '') }
+
+/** The engine's `Reloaded: …` sentence alone, without the lines that follow it. */
+export const reloadSentence = (text: string): string => text.match(/Reloaded:[\w ·]*/)?.[0].trim() ?? ''
 
 export const reloadFailedLine = (entry: Entry, isOn: boolean, reason: string): string =>
   `The plugin reload failed, so ${entry.label} stays ${isOn ? 'parked' : 'on'}: ${reason}`

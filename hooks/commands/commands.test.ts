@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { parseConfig } from '../config/config'
-import { connectedText, listing, reloadFailedLine, reloadLine, reloadOutcome, toggle } from './commands'
+import { connectedText, listing, reloadFailedLine, reloadLine, reloadOutcome, reloadSentence, toggle } from './commands'
 
 const { entries } = parseConfig(JSON.stringify({ parked: [{ plugin: 'figma@official' }, { server: 'claude.ai Pixel' }] }))
 const [figma, pixel] = entries as [(typeof entries)[0], (typeof entries)[0]]
@@ -42,9 +42,13 @@ describe('a server toggle', () => {
 describe('the listing', () => {
   test('shows each entry with its state and cost', async () => {
     expect(listing(entries, ['figma@official'], { loadedPlugins: ['figma'], connectedServers: [] }, new Map([['figma@official', { alwaysOn: 2468, onDemand: 0 }], ['claude.ai Pixel', { alwaysOn: 0, onDemand: 834 }]]))).toBe(
-      '/toggle-figma  figma: on, 2.5k tokens always on\n/toggle-pixel  claude.ai Pixel: parked, 0 always on, 834 on demand',
+      '/toggle-figma  figma: on, 2.5k tokens always on\n/toggle-pixel  claude.ai Pixel: parked (0 always on when loaded, 834 on demand)',
     )
     expect(listing(entries, [], { loadedPlugins: [], connectedServers: ['claude.ai Pixel'] }, new Map())).toContain('claude.ai Pixel: on until this session ends')
+  })
+
+  test('a parked item never measured says so', async () => {
+    expect(listing(entries, [], { loadedPlugins: [], connectedServers: [] }, new Map())).toContain('figma: parked (cost not measured yet)')
   })
 
   test('says so when nothing is parked', async () => {
@@ -67,4 +71,11 @@ describe('a failed effect', () => {
     expect(reloadOutcome({ text: 'refused', exitCode: 1 })).toEqual({ ok: false, reason: 'refused' })
     expect(reloadFailedLine(figma, true, 'refused')).toBe('The plugin reload failed, so figma stays parked: refused')
   })
+})
+
+test('after a reload only the Reloaded sentence of the engine is shown', async () => {
+  const text = 'Reloaded: 26 plugins · 46 skills · 0 plugin LSP servers\ufffd`plugin-toggle@cc-plugin-toggle` re-read from its folder'
+  expect(reloadSentence(text)).toBe('Reloaded: 26 plugins · 46 skills · 0 plugin LSP servers')
+  expect(reloadSentence('Reloaded: 3 plugins\n  plugin-toggle re-read')).toBe('Reloaded: 3 plugins')
+  expect(reloadSentence('nothing to say')).toBe('')
 })

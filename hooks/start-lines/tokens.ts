@@ -24,4 +24,11 @@ export const costText = (cost: ItemCost | undefined): string => {
   return `${formatTokens(cost.alwaysOn)} always on, ${formatTokens(cost.onDemand)} on demand`
 }
 
+/** `/toggle` text for a parked item: `353 always on when loaded, 1.1k on demand`, or `cost not measured yet`. */
+export const parkedCostText = (cost: ItemCost | undefined): string => {
+  if (cost === undefined) return 'cost not measured yet'
+  const always = `${formatTokens(cost.alwaysOn)} always on when loaded`
+  return cost.onDemand === 0 ? always : `${always}, ${formatTokens(cost.onDemand)} on demand`
+}
+
 export const costKey = (id: string): string => `cost:${id}`
