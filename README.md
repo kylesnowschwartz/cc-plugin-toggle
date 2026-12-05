@@ -58,3 +58,6 @@ Write `~/.config/cc-plugin-toggle/config.json` (or `$XDG_CONFIG_HOME/cc-plugin-t
 - `/plugin` still shows a parked plugin as enabled.
 - If the mod does not load, everything is on. The start lines are the sign that it loaded.
 - A server parked by command stays connected until the session ends; it is parked from the next session.
+- After `/clear` or a rewind, the mod parks again whatever that conversation had not switched on.
+- A plugin that has its own hooks module and loads before this mod may not be parkable.
+- The token figure is the item's share of the skill and agent lists, as Claude Code measures them, plus the tool schemas it always loads. Parking an item lowers the total by less than that figure, because other skills take the room it frees in the skill list. For example, parking Figma (figure 2.5k) lowered the skills total by about 1k. A server's instruction text is not in the figure.
