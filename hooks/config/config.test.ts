@@ -36,6 +36,16 @@ describe('parseConfig', () => {
     expect(config.problems[1]).toContain('"figma"')
   })
 
+  test('a command must be toggle-<letters, digits, hyphens>, given or by default', async () => {
+    const config = parseConfig(
+      JSON.stringify({ parked: [{ plugin: 'x', command: 'clear' }, { plugin: 'Odd_Name@m' }, { plugin: 'y', command: 'toggle-y2' }] }),
+    )
+    expect(config.entries.map(e => e.command)).toEqual(['toggle-y2'])
+    expect(config.problems.length).toBe(2)
+    expect(config.problems[0]).toContain('/clear')
+    expect(config.problems[1]).toContain('/toggle-odd_name')
+  })
+
   test('text that is not JSON parks nothing and says so', async () => {
     const config = parseConfig('{ nope')
     expect(config.entries).toEqual([])

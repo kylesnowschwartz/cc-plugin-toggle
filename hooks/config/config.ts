@@ -20,7 +20,8 @@ export type Config = {
 
 export const EMPTY_CONFIG: Config = { entries: [], startLine: true, problems: [] }
 
-const COMMAND_SHAPE = /^[a-z0-9][a-z0-9-]*$/
+/** Every command is `toggle-<lowercase letters, digits, hyphens>`, so none can take a built-in's name. */
+const COMMAND_SHAPE = /^toggle-[a-z0-9][a-z0-9-]*$/
 
 /** `figma@claude-plugins-official` → `figma`. */
 export const pluginName = (id: string): string => id.split('@')[0] ?? id
@@ -50,16 +51,18 @@ const readEntry = (raw: unknown): Entry | string => {
   if (hasPlugin === hasServer) return 'it needs exactly one of "plugin" or "server"'
   const id = hasPlugin ? plugin : server
   if (typeof id !== 'string' || id.trim() === '') return `"${hasPlugin ? 'plugin' : 'server'}" must be a non-empty string`
-  if (command !== undefined && (typeof command !== 'string' || !COMMAND_SHAPE.test(command)))
-    return '"command" must be lowercase letters, digits and dashes'
+  if (command !== undefined && typeof command !== 'string') return '"command" must be a string'
   if (hint !== undefined && typeof hint !== 'string') return '"hint" must be a string'
   const kind = hasPlugin ? 'plugin' : 'server'
   const trimmed = id.trim()
+  const chosen = typeof command === 'string' ? command : defaultCommand(kind, trimmed)
+  if (!COMMAND_SHAPE.test(chosen))
+    return `the command /${chosen} must be toggle- followed by lowercase letters, digits and hyphens; set "command" to one`
   return {
     kind,
     id: trimmed,
     label: kind === 'plugin' ? pluginName(trimmed) : trimmed,
-    command: typeof command === 'string' ? command : defaultCommand(kind, trimmed),
+    command: chosen,
     ...(typeof hint === 'string' && hint.trim() !== '' ? { hint: hint.trim() } : {}),
   }
 }
