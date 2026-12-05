@@ -23,7 +23,7 @@ async function parkedItems($: EngineInterface): Promise<ParkedItem[]> {
 export function installReminder(hook: On): void {
   hook('prompt.submit', async ($, e, next) => {
     const { value: told } = await $.state.get({ plugin: 'plugin-toggle', key: 'told' })
-    const note = reminderFor({ text: e.text, originKind: e.origin?.kind }, await parkedItems($), typeof told === 'string' ? told : undefined)
+    const note = reminderFor({ isCommand: e.command !== undefined, originKind: e.origin?.kind }, await parkedItems($), typeof told === 'string' ? told : undefined)
     if (note === undefined) return next(e)
     await $.state.set({ plugin: 'plugin-toggle', key: 'told' }, note, { lasts: 'transcript' })
     return next({ ...e, context: [...(e.context ?? []), note] })

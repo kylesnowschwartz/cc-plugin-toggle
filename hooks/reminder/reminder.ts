@@ -11,7 +11,8 @@ export const parkedNote = (items: readonly ParkedItem[]): string =>
     ...items.map(item => `- ${item.label}: ${item.hint}. Command: /${item.command}`),
   ].join('\n')
 
-export type PromptSeen = { text: string; originKind: string | undefined }
+/** A prompt as `prompt.submit` gives it: whether it is a slash command, and where it came from. */
+export type PromptSeen = { isCommand: boolean; originKind: string | undefined }
 
 /**
  * The note to add to this prompt, or undefined for none. A note goes with the
@@ -19,7 +20,7 @@ export type PromptSeen = { text: string; originKind: string | undefined }
  * note sent (`told`); once all is on after a note, one closing note says so.
  */
 export const reminderFor = (prompt: PromptSeen, items: readonly ParkedItem[], told: string | undefined): string | undefined => {
-  if (prompt.originKind !== 'composer' || prompt.text.trimStart().startsWith('/')) return undefined
+  if (prompt.originKind !== 'composer' || prompt.isCommand) return undefined
   if (items.length === 0) return told === undefined || told === ALL_ON_NOTE ? undefined : ALL_ON_NOTE
   const note = parkedNote(items)
   return note === told ? undefined : note

@@ -4,7 +4,8 @@ import { ALL_ON_NOTE, parkedNote, reminderFor } from './reminder'
 
 const figma = { label: 'figma', command: 'toggle-figma', hint: 'Figma files, design to code' }
 const pixel = { label: 'claude.ai Pixel', command: 'toggle-pixel', hint: 'IT helpdesk requests' }
-const typed = (text: string) => ({ text, originKind: 'composer' })
+const typed = (_text: string) => ({ isCommand: false, originKind: 'composer' })
+const command = { isCommand: true, originKind: 'composer' }
 
 describe('reminderFor', () => {
   test('the first typed prompt carries the parked list', async () => {
@@ -23,11 +24,11 @@ describe('reminderFor', () => {
   })
 
   test('a slash command carries nothing', async () => {
-    expect(reminderFor(typed('/toggle-figma'), [figma], undefined)).toBeUndefined()
+    expect(reminderFor(command, [figma], undefined)).toBeUndefined()
   })
 
   test('a prompt that did not come from the composer carries nothing', async () => {
-    expect(reminderFor({ text: 'hi', originKind: 'sdk' }, [figma], undefined)).toBeUndefined()
+    expect(reminderFor({ isCommand: false, originKind: 'sdk' }, [figma], undefined)).toBeUndefined()
   })
 
   test('once all is on after a note, one note says so, then nothing', async () => {
